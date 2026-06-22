@@ -1,0 +1,32 @@
+# Gradle files
+.gradle/
+build/
+bin/
+out/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.settings/
+.metadata/
+.classpath
+.project
+
+# Log files
+*.log
+*_log.txt
+boot_run_log.txt
+bootrun.log
+spring_boot_log.txt
+
+# OS files
+desktop.ini
+Thumbs.db
+
+# Zips
+*.zip
+project2.zip
+node_modules/

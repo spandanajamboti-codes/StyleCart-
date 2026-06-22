@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart | StyleCart</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .cart-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--white);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+        .cart-item img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+        }
+        .cart-item-details {
+            flex-grow: 1;
+            margin-left: 1.5rem;
+        }
+        .cart-total {
+            text-align: right;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="home.html" class="navbar-brand">StyleCart</a>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="products.html?category=Men">Men</a></li>
+                <li><a href="products.html?category=Women">Women</a></li>
+                <li><a href="products.html?category=Boys">Boys</a></li>
+                <li><a href="products.html?category=Girls">Girls</a></li>
+                <li><a href="products.html">All Products</a></li>
+            </ul>
+            <div class="nav-actions" id="navActions"></div>
+        </div>
+    </nav>
+
+    <main class="container" style="max-width: 800px; margin-top: 2rem;">
+        <h2>Your Shopping Cart</h2>
+        <div id="cartContainer" style="margin-top: 2rem;">
+            <p>Loading cart...</p>
+        </div>
+        <div class="cart-total" id="cartTotal"></div>
+        <div style="text-align: right; margin-top: 2rem;">
+            <a href="checkout.html" class="btn btn-primary" id="checkoutBtn" style="display: none;">Proceed to Checkout</a>
+        </div>
+
+        <h3 style="margin-top: 4rem; border-top: 1px solid #eee; padding-top: 2rem;">Saved for Later</h3>
+        <div id="savedContainer" style="margin-top: 2rem;">
+            <p>No items saved for later.</p>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!api.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const cartContainer = document.getElementById('cartContainer');
+            const savedContainer = document.getElementById('savedContainer');
+            const totalDiv = document.getElementById('cartTotal');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+
+            const loadCart = async () => {
+                try {
+                    const allItems = await api.getCart();
+                    const activeItems = allItems.filter(item => !item.savedForLater);
+                    const savedItems = allItems.filter(item => item.savedForLater);
+
+                    // Active Cart
+                    if (activeItems.length === 0) {
+                        cartContainer.innerHTML = '<p>Your cart is empty.</p>';
+                        totalDiv.innerHTML = '';
+                        checkoutBtn.style.display = 'none';
+                    } else {
+                        let total = 0;
+                        cartContainer.innerHTML = activeItems.map(item => {
+                            const subtotal = item.product.price * item.quantity;
+                            total += subtotal;
+                            return `
+                                <div class="cart-item">
+                                    <img src="${item.product.imageUrl || 'https://via.placeholder.com/80'}" alt="${item.product.name}">
+                                    <div class="cart-item-details">
+                                        <h4>${item.product.name}</h4>
+                                        <p>Price: ₹${item.product.price.toFixed(2)}</p>
+                                        <p>Quantity: ${item.quantity}</p>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <p style="font-weight: 700; margin-bottom: 0.5rem;">₹${subtotal.toFixed(2)}</p>
+                                        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                            <button class="btn btn-secondary" onclick="toggleSave(${item.id})">Save for Later</button>
+                                            <button class="btn btn-primary" onclick="removeItem(${item.id})">Remove</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                        totalDiv.innerHTML = `Total: ₹${total.toFixed(2)}`;
+                        checkoutBtn.style.display = 'inline-block';
+                    }
+
+                    // Saved for Later
+                    if (savedItems.length === 0) {
+                        savedContainer.innerHTML = '<p>No items saved for later.</p>';
+                    } else {
+                        savedContainer.innerHTML = savedItems.map(item => `
+                            <div class="cart-item" style="opacity: 0.8;">
+                                <img src="${item.product.imageUrl || 'https://via.placeholder.com/80'}" alt="${item.product.name}">
+                                <div class="cart-item-details">
+                                    <h4>${item.product.name}</h4>
+                                    <p>Price: ₹${item.product.price.toFixed(2)}</p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                        <button class="btn btn-secondary" onclick="toggleSave(${item.id})">Move to Cart</button>
+                                        <button class="btn btn-primary" onclick="removeItem(${item.id})">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+
+                } catch (e) {
+                    console.error(e);
+                    cartContainer.innerHTML = '<p>Error loading cart.</p>';
+                }
+            };
+
+            window.removeItem = async (id) => {
+                await api.removeFromCart(id);
+                loadCart();
+            };
+
+            window.toggleSave = async (id) => {
+                await api.toggleSaveForLater(id);
+                loadCart();
+            };
+
+            loadCart();
+        });
+    </script>
+</body>
+</html>

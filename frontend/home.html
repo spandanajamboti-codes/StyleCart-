@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyleCart | Men & Women Fashion</title>
+    <meta name="description" content="Discover the latest trends in men's and women's fashion at StyleCart.">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="home.html" class="navbar-brand">StyleCart</a>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="products.html?category=Men">Men</a></li>
+                <li><a href="products.html?category=Women">Women</a></li>
+                <li><a href="products.html?category=Boys">Boys</a></li>
+                <li><a href="products.html?category=Girls">Girls</a></li>
+                <li><a href="products.html">All Products</a></li>
+            </ul>
+            <div class="nav-actions" id="navActions">
+                <!-- Dynamically populated by js -->
+            </div>
+        </div>
+    </nav>
+
+    <div class="carousel-container">
+        <div class="carousel-slide active" style="background-image: url('images/banner1.png');"></div>
+        <div class="carousel-slide" style="background-image: url('images/banner2.png');"></div>
+        <div class="carousel-controls">
+            <button class="carousel-btn prev" onclick="moveSlide(-1)">&#10094;</button>
+            <button class="carousel-btn next" onclick="moveSlide(1)">&#10095;</button>
+        </div>
+        <div class="carousel-dots">
+            <span class="dot active" onclick="currentSlide(1)"></span>
+            <span class="dot" onclick="currentSlide(2)"></span>
+        </div>
+    </div>
+
+    <main class="container">
+        <section>
+            <h2 style="text-align: center; margin: 4rem 0 2rem;">Featured Products</h2>
+            <div class="product-grid" id="featuredProducts">
+                <!-- Products loaded here -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 StyleCart. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            window.toggleWishlist = async (productId, btn) => {
+                if (!api.isAuthenticated()) {
+                    alert("Please login first!");
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const isActive = btn.classList.contains('active');
+                try {
+                    if (isActive) {
+                        const res = await api.removeFromWishlist(productId);
+                        if (res && res.ok) {
+                            btn.classList.remove('active');
+                        }
+                    } else {
+                        const res = await api.addToWishlist(productId);
+                        if (res && res.ok) {
+                            btn.classList.add('active');
+                        }
+                    }
+                } catch (e) {
+                    console.error('Wishlist toggle error:', e);
+                }
+            };
+
+            const productsDiv = document.getElementById('featuredProducts');
+            try {
+                let wishlistProductIds = [];
+                if (api.isAuthenticated()) {
+                    try {
+                        const wishlistItems = await api.getWishlist();
+                        if (Array.isArray(wishlistItems)) {
+                            wishlistProductIds = wishlistItems.map(item => item.product.id);
+                        }
+                    } catch (e) {
+                        console.error('Error fetching wishlist:', e);
+                    }
+                }
+
+                const products = await api.getProducts();
+                const featured = products.slice(0, 4); // Show first 4
+                
+                productsDiv.innerHTML = featured.map(p => {
+                    let discountHtml = '';
+                    if (p.originalPrice && p.originalPrice > p.price) {
+                        const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
+                        discountHtml = `<span class="discount-badge">${discount}% off</span>`;
+                    }
+                    const isWishlisted = wishlistProductIds.includes(p.id);
+                    return `
+                    <div class="product-card" style="position: relative;">
+                        <div class="wishlist-btn ${isWishlisted ? 'active' : ''}" onclick="toggleWishlist(${p.id}, this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            </svg>
+                        </div>
+                        <img src="${p.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=400'}" alt="${p.name}" class="product-image">
+                        <div class="product-info">
+                            <div class="product-brand">${p.brand || 'StyleCart'}</div>
+                            <h3 class="product-title" title="${p.name}">${p.name}</h3>
+                            <div class="product-price-row">
+                                <span class="product-price">₹${p.price.toFixed(2)}</span>
+                                ${p.originalPrice ? `<span class="original-price">₹${p.originalPrice.toFixed(2)}</span>` : ''}
+                                ${discountHtml}
+                            </div>
+                            <div class="assured-tag"><img src="https://static-assets-web.flixcart.com/fk-p-linchpin-web/fk-cp-zion/img/fa_62673a.png" height="21" alt="Assured"></div>
+                            <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="api.addToCart(${p.id}, 1)">Add to Cart</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                productsDiv.innerHTML = '<p>Failed to load products.</p>';
+            }
+        });
+
+        // Carousel Logic
+        let slideIndex = 1;
+        let slideInterval = setInterval(() => moveSlide(1), 5000);
+
+        function moveSlide(n) {
+            showSlides(slideIndex += n);
+            resetInterval();
+        }
+
+        function currentSlide(n) {
+            showSlides(slideIndex = n);
+            resetInterval();
+        }
+
+        function showSlides(n) {
+            let i;
+            let slides = document.getElementsByClassName("carousel-slide");
+            let dots = document.getElementsByClassName("dot");
+            if (n > slides.length) {slideIndex = 1}
+            if (n < 1) {slideIndex = slides.length}
+            for (i = 0; i < slides.length; i++) {
+                slides[i].className = slides[i].className.replace(" active", "");
+            }
+            for (i = 0; i < dots.length; i++) {
+                dots[i].className = dots[i].className.replace(" active", "");
+            }
+            slides[slideIndex-1].className += " active";
+            dots[slideIndex-1].className += " active";
+        }
+
+        function resetInterval() {
+            clearInterval(slideInterval);
+            slideInterval = setInterval(() => moveSlide(1), 5000);
+        }
+    </script>
+</body>
+</html>

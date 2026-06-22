@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wishlist | StyleCart</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="home.html" class="navbar-brand">StyleCart</a>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="products.html?category=Men">Men</a></li>
+                <li><a href="products.html?category=Women">Women</a></li>
+                <li><a href="products.html?category=Boys">Boys</a></li>
+                <li><a href="products.html?category=Girls">Girls</a></li>
+            </ul>
+            <div class="nav-actions" id="navActions"></div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <h2 style="margin: 2rem 0;">My Wishlist</h2>
+        <div class="product-grid" id="wishlistContainer">
+            <p>Loading wishlist...</p>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 StyleCart. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js?v=2"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!api.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const loadWishlist = async () => {
+                const container = document.getElementById('wishlistContainer');
+                try {
+                    const items = await api.getWishlist();
+                    if (!items || items.length === 0) {
+                        container.innerHTML = '<p>Your wishlist is empty.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = items.map(item => {
+                        const p = item.product;
+                        let discountHtml = '';
+                        if (p.originalPrice && p.originalPrice > p.price) {
+                            const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
+                            discountHtml = `<span class="discount-badge">${discount}% off</span>`;
+                        }
+                        return `
+                        <div class="product-card">
+                            <div class="wishlist-btn active" onclick="removeFromWishlist(${p.id})">
+                                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" width="24" height="24">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                </svg>
+                            </div>
+                            <img src="${p.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=400'}" alt="${p.name}" class="product-image">
+                            <div class="product-info">
+                                <div class="product-brand">${p.brand || 'StyleCart'}</div>
+                                <h3 class="product-title" title="${p.name}">${p.name}</h3>
+                                <div class="product-price-row">
+                                    <span class="product-price">₹${p.price.toFixed(2)}</span>
+                                    ${p.originalPrice ? `<span class="original-price">₹${p.originalPrice.toFixed(2)}</span>` : ''}
+                                    ${discountHtml}
+                                </div>
+                                <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="moveToCart(${p.id})">Move to Cart</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                } catch (e) {
+                    console.error(e);
+                    container.innerHTML = '<p>Error loading wishlist.</p>';
+                }
+            };
+
+            window.removeFromWishlist = async (id) => {
+                await api.removeFromWishlist(id);
+                loadWishlist();
+            };
+
+            window.moveToCart = async (id) => {
+                await api.addToCart(id, 1);
+                await api.removeFromWishlist(id);
+                loadWishlist();
+            };
+
+            loadWishlist();
+        });
+    </script>
+</body>
+</html>
