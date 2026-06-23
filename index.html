@@ -2,13 +2,29 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=frontend/index.html" />
     <title>Redirecting to StyleCart...</title>
     <script type="text/javascript">
-        window.location.href = "frontend/index.html";
+        // Dynamic, robust redirect calculation to handle subfolders, trailing slashes, and local files
+        var path = window.location.pathname;
+        var targetUrl;
+        if (path.endsWith('index.html')) {
+            targetUrl = path.substring(0, path.lastIndexOf('/') + 1) + 'frontend/index.html';
+        } else {
+            if (!path.endsWith('/')) {
+                path += '/';
+            }
+            targetUrl = path + 'frontend/index.html';
+        }
+        window.location.href = targetUrl;
     </script>
 </head>
 <body>
-    <p>Redirecting you to StyleCart. If you are not redirected automatically, please click <a href="frontend/index.html">here</a>.</p>
+    <p>Redirecting you to StyleCart. If you are not redirected automatically, please click <a href="frontend/index.html" id="manual-link">here</a>.</p>
+    <script type="text/javascript">
+        var manualLink = document.getElementById('manual-link');
+        if (manualLink && typeof targetUrl !== 'undefined') {
+            manualLink.href = targetUrl;
+        }
+    </script>
 </body>
 </html>
